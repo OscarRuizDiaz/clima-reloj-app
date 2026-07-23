@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hora y Clima Dinámico | Dashboard Inteligente</title>
+    <meta name="description" content="Dashboard dinámico con reloj en tiempo real, efectos climáticos interactivos y detección de ciudades.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-day weather-clear">
+    <!-- Weather Canvas for Rain/Snow/Stars animation -->
+    <canvas id="weatherCanvas"></canvas>
+
+    <!-- Dynamic Ambient Glow Orbs -->
+    <div class="ambient-bg">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header & Search -->
+        <header class="app-header">
+            <div class="logo">
+                <i class="fa-solid fa-cloud-sun-rain logo-icon"></i>
+                <div>
+                    <span class="brand-title">ClimaTiempo</span>
+                    <span class="brand-subtitle">Estación meteorológica en vivo</span>
+                </div>
+            </div>
+            
+            <div class="search-section">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="cityInput" placeholder="Buscar cualquier ciudad del mundo..." autocomplete="off">
+                    <button id="searchBtn" title="Buscar"><i class="fa-solid fa-arrow-right"></i></button>
+                    <div id="searchResults" class="search-results-dropdown"></div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <button id="autoDetectBtn" class="action-btn auto-detect-btn" title="Detectar mi ciudad automáticamente">
+                    <i class="fa-solid fa-location-crosshairs pulse-icon"></i>
+                    <span class="btn-text">Detectar mi ciudad</span>
+                </button>
+
+                <!-- Theme Mode Toggle Button (Blanco / Negro / Dinámico) -->
+                <button id="themeToggleBtn" class="action-btn theme-toggle-btn" title="Cambiar apariencia de la web">
+                    <i class="fa-solid fa-moon" id="themeIcon"></i>
+                    <span id="themeLabel" class="btn-text">Negro</span>
+                </button>
+
+                <button id="unitToggle" class="unit-btn" title="Cambiar a °F o °C">°C</button>
+            </div>
+        </header>
+
+        <!-- Quick Access City Chips -->
+        <nav class="city-chips-bar" aria-label="Ciudades rápidas">
+            <span class="chips-label"><i class="fa-solid fa-bolt"></i> Ciudades rápidas:</span>
+            <div class="chips-scroll">
+                <button class="city-chip active" data-lat="-34.6037" data-lon="-58.3816" data-name="Buenos Aires, Argentina">📍 Buenos Aires</button>
+                <button class="city-chip" data-lat="40.4168" data-lon="-3.7038" data-name="Madrid, España">🇪🇸 Madrid</button>
+                <button class="city-chip" data-lat="40.7128" data-lon="-74.0060" data-name="Nueva York, EE. UU.">🗽 Nueva York</button>
+                <button class="city-chip" data-lat="35.6762" data-lon="139.6503" data-name="Tokio, Japón">⛩️ Tokio</button>
+                <button class="city-chip" data-lat="19.4326" data-lon="-99.1332" data-name="Ciudad de México, México">🇲🇽 CDMX</button>
+                <button class="city-chip" data-lat="-33.4489" data-lon="-70.6693" data-name="Santiago, Chile">🇨🇱 Santiago</button>
+                <button class="city-chip" data-lat="48.8566" data-lon="2.3522" data-name="París, Francia">🇫🇷 París</button>
+            </div>
+        </nav>
+
+        <!-- Main Dashboard Grid -->
+        <main class="dashboard-grid">
+            <!-- Clock Card -->
+            <section class="card card-clock">
+                <div class="card-top-bar">
+                    <span id="greetingText" class="greeting-tag"><i class="fa-regular fa-sun"></i> Cargando...</span>
+                    <div class="clock-mode-toggle">
+                        <button id="clockModeDigital" class="mode-btn active" title="Reloj Digital"><i class="fa-solid fa-calculator"></i></button>
+                        <button id="clockModeAnalog" class="mode-btn" title="Reloj Analógico"><i class="fa-solid fa-clock"></i></button>
+                    </div>
+                </div>
+
+                <!-- Digital Clock Display -->
+                <div id="digitalClockView" class="clock-display">
+                    <div class="time-main">
+                        <span id="hours">00</span><span class="pulse-colon">:</span><span id="minutes">00</span>
+                        <span id="seconds" class="seconds">00</span>
+                        <span id="ampm" class="ampm">AM</span>
+                    </div>
+                    <div class="date-display" id="fullDate">Cargando fecha...</div>
+                </div>
+
+                <!-- Analog Clock Display (Hidden by default) -->
+                <div id="analogClockView" class="analog-clock-wrapper hidden">
+                    <div class="analog-clock">
+                        <div class="dial">
+                            <div class="hand hour-hand" id="hourHand"></div>
+                            <div class="hand minute-hand" id="minuteHand"></div>
+                            <div class="hand second-hand" id="secondHand"></div>
+                            <div class="center-dot"></div>
+                        </div>
+                    </div>
+                    <div class="date-display" id="fullDateAnalog">Cargando fecha...</div>
+                </div>
+
+                <div class="clock-footer">
+                    <div class="sun-times" id="sunTimesContainer">
+                        <div class="sun-item">
+                            <i class="fa-solid fa-sun-plant-wilt icon-sunrise"></i>
+                            <div>
+                                <span class="label">Amanecer</span>
+                                <span id="sunriseTime" class="value">--:--</span>
+                            </div>
+                        </div>
+                        <div class="sun-divider"></div>
+                        <div class="sun-item">
+                            <i class="fa-solid fa-moon icon-sunset"></i>
+                            <div>
+                                <span class="label">Atardecer</span>
+                                <span id="sunsetTime" class="value">--:--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Weather Card -->
+            <section class="card card-weather-main">
+                <div class="location-header">
+                    <div>
+                        <h2 id="cityName"><i class="fa-solid fa-location-dot"></i> Cargando ciudad...</h2>
+                        <span id="locationCoords" class="coords-subtitle">--</span>
+                    </div>
+                    <span id="weatherConditionTag" class="condition-badge">--</span>
+                </div>
+
+                <div class="weather-visual">
+                    <div id="weatherIconContainer" class="weather-icon-large">
+                        <i class="fa-solid fa-cloud-sun"></i>
+                    </div>
+                    <div class="temp-big">
+                        <span id="currentTemp">--</span><span class="temp-unit">°C</span>
+                    </div>
+                </div>
+
+                <div class="high-low-bar">
+                    <span><i class="fa-solid fa-arrow-up text-danger"></i> Máx: <strong id="tempMax">--°</strong></span>
+                    <span class="dot-separator">•</span>
+                    <span><i class="fa-solid fa-arrow-down text-info"></i> Mín: <strong id="tempMin">--°</strong></span>
+                    <span class="dot-separator">•</span>
+                    <span>Sensación: <strong id="feelsLike">--°</strong></span>
+                </div>
+            </section>
+
+            <!-- Weather Details Grid -->
+            <section class="card card-details">
+                <h3><i class="fa-solid fa-sliders"></i> Variables atmosféricas en vivo</h3>
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <div class="detail-icon"><i class="fa-solid fa-droplet"></i></div>
+                        <div class="detail-info">
+                            <span class="label">Humedad</span>
+                            <span id="humidity" class="value">--%</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon"><i class="fa-solid fa-wind"></i></div>
+                        <div class="detail-info">
+                            <span class="label">Viento</span>
+                            <span id="windSpeed" class="value">-- km/h</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon"><i class="fa-solid fa-gauge-high"></i></div>
+                        <div class="detail-info">
+                            <span class="label">Presión barométrica</span>
+                            <span id="pressure" class="value">-- hPa</span>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-icon"><i class="fa-solid fa-sun"></i></div>
+                        <div class="detail-info">
+                            <span class="label">Índice UV máx.</span>
+                            <span id="uvIndex" class="value">--</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Hourly Forecast Slider -->
+            <section class="card card-hourly">
+                <h3><i class="fa-regular fa-clock"></i> Pronóstico paso a paso (Próximas 24 Horas)</h3>
+                <div class="hourly-scroll" id="hourlyContainer">
+                    <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Cargando horas...</div>
+                </div>
+            </section>
+
+            <!-- 5-Day Forecast -->
+            <section class="card card-daily">
+                <h3><i class="fa-regular fa-calendar-days"></i> Tendencia para los próximos 5 Días</h3>
+                <div class="daily-list" id="dailyContainer">
+                    <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Cargando días...</div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>ClimaTiempo • Detección automática por IP y GPS • Datos en vivo por Open-Meteo API</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
